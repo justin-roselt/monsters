@@ -50,6 +50,7 @@
 
   --ease:cubic-bezier(.22,1,.36,1);
   --anchor-offset:clamp(88px,11vh,116px);
+  --banner-h:0px;
 }
 
 *,*::before,*::after{box-sizing:border-box}
@@ -83,6 +84,31 @@ ul{margin:0;padding:0;list-style:none}
 .wrap{width:100%;max-width:var(--max);margin-inline:auto;padding-inline:var(--pad)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
+/* ============================================================
+   SURVEY BANNER — top strip, scrolls away with the page
+   ============================================================ */
+.survey-banner{
+  position:relative;z-index:90;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+  gap:2px 16px;
+  padding:6px var(--pad);
+  background:var(--ink-2);
+  border-bottom:1px solid var(--line);
+  color:var(--fg-dim);
+  font-size:.9rem;
+  text-align:center;
+}
+.survey-banner p{margin:0}
+.survey-banner__link{
+  display:inline-flex;align-items:center;gap:6px;
+  min-height:44px;
+  font-family:var(--display);font-weight:700;
+  color:var(--brand-lift);
+  text-decoration:underline;text-underline-offset:3px;
+  transition:color .25s;
+}
+.survey-banner__link:hover{color:var(--mint)}
+
 /* Film grain + hairline grid, applied globally behind content */
 body::before{
   content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
@@ -100,7 +126,7 @@ body::before{
 /* ============================================================
    NAV — floating glass pill
    ============================================================ */
-.nav{position:fixed;inset:16px 0 auto;z-index:100;display:flex;justify-content:center;pointer-events:none}
+.nav{position:fixed;top:calc(var(--banner-h) + 16px);left:0;right:0;z-index:100;display:flex;justify-content:center;pointer-events:none}
 .nav__pill{
   pointer-events:auto;
   display:flex;align-items:center;gap:clamp(12px,2vw,28px);
@@ -149,7 +175,7 @@ body::before{
 .lbl-short{display:none}
 @media (max-width:820px){ .nav__links{display:none} .nav__pill{padding-left:16px} .nav .btn{margin-left:auto} }
 @media (max-width:560px){
-  .nav{inset:10px 0 auto}
+  .nav{top:calc(var(--banner-h) + 10px)}
   .nav__pill{padding:7px 7px 7px 13px;gap:8px}
   .brand{font-size:.7rem;letter-spacing:.07em;gap:8px;min-width:0}
   .brand span{overflow:hidden;text-overflow:ellipsis}
@@ -163,7 +189,7 @@ body::before{
 /* ============================================================
    HERO
    ============================================================ */
-.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;
+.hero{position:relative;min-height:calc(100svh - var(--banner-h));display:flex;align-items:flex-end;
   padding:clamp(120px,18vh,190px) 0 clamp(48px,7vh,80px);overflow:hidden;isolation:isolate}
 .hero__bg{position:absolute;inset:0;z-index:-2;background:
   radial-gradient(120% 90% at 8% 100%, rgba(114,176,0,.55) 0%, transparent 62%),
@@ -351,6 +377,14 @@ body::before{
 <body>
 
 <a class="skip" href="#main">Skip to content</a>
+
+<!-- ============================ SURVEY BANNER ============================ -->
+<aside class="survey-banner" aria-label="Survey">
+  <p>Run a business? Share your biggest challenge.</p>
+  <a class="survey-banner__link" href="https://local-business-survey.com.au/" target="_blank" rel="noopener noreferrer">
+    Complete the survey <span aria-hidden="true">↗</span><span class="sr"> (opens in a new tab)</span>
+  </a>
+</aside>
 
 <!-- ============================ NAV ============================ -->
 <header class="nav" id="nav">
@@ -563,7 +597,7 @@ body::before{
           </svg>
           <span>The Web Monsters</span>
         </a>
-        <p class="foot__abn">ABN 14 106 878 491</p>
+        <p class="foot__abn">ABN 52 161 685 730</p>
       </div>
 
       <nav class="foot__nav" aria-label="Footer">
@@ -587,11 +621,27 @@ body::before{
   /* Year */
   document.getElementById('yr').textContent = new Date().getFullYear();
 
-  /* Nav condense on scroll */
+  /* Nav condense on scroll, and ride below the survey banner until it scrolls away */
   var nav = document.getElementById('nav');
-  var onScroll = function(){ nav.classList.toggle('is-stuck', window.scrollY > 24); };
+  var banner = document.querySelector('.survey-banner');
+  var bannerH = 0;
+
+  var measureBanner = function(){
+    bannerH = banner ? banner.offsetHeight : 0;
+    document.documentElement.style.setProperty('--banner-h', bannerH + 'px');
+  };
+
+  var onScroll = function(){
+    nav.classList.toggle('is-stuck', window.scrollY > 24);
+    var gap = window.innerWidth <= 560 ? 10 : 16;
+    /* sit `gap` below the banner's visible bottom edge, resting at `gap` once it's gone */
+    nav.style.top = Math.max(gap, bannerH - window.scrollY + gap) + 'px';
+  };
+
+  measureBanner();
   onScroll();
   window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', function(){ measureBanner(); onScroll(); });
 
   /* Scrollspy — highlight the nav item for the section in view */
   var spyLinks = Array.prototype.slice.call(document.querySelectorAll('.nav__links a[href^="#"]'));
